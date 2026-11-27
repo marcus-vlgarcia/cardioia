@@ -209,8 +209,8 @@ void atualizarLed() {
 }
 
 void IRAM_ATTR contarPulso() {
-  const uint64_t agora = esp_timer_get_time();
   portENTER_CRITICAL_ISR(&travaPulso);
+  const uint64_t agora = esp_timer_get_time();
   if (ultimoCliquePulsoUs == 0 || agora - ultimoCliquePulsoUs > 120000) {
     pulsosNaJanela++;
     ultimoCliquePulsoUs = agora;
