@@ -185,6 +185,9 @@ compile com PlatformIO e inicie a simulação pela extensão Wokwi usando
 `wokwi.toml`. Importe o fluxo desta branch no Node-RED. Use uma simulação por
 vez, pois ambas publicam no mesmo tópico MQTT.
 
+A compilação e os 16 testes da revisão estão registrados na
+[validação técnica](docs/validacao_tecnica.md#validação-da-revisão-após-o-feedback).
+
 ## Situação da entrega avaliada
 
 O circuito público, o firmware, o export do dashboard e os relatórios estão no

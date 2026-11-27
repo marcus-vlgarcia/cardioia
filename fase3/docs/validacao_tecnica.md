@@ -58,6 +58,25 @@ O alerta também foi validado com o caso de teste explícito do fluxo: 126 BPM,
 teste confirma a regra de interface; não deve ser confundido com uma leitura
 clínica nem com uma publicação física do sensor.
 
+## Validação da revisão após o feedback
+
+O firmware da branch `fase3-melhorias` foi compilado do zero com PlatformIO
+6.1.18 e Espressif32 6.12.0. O binário usou 77.692 bytes de RAM estática (23,7%)
+e 770.693 bytes de flash (58,8%). A compilação também verificou os exemplos de
+BPM no código, incluindo 12 pulsos em uma janela de 12 segundos, que resultam
+em 60 BPM.
+
+O verificador da Fase 3 passou, assim como os 16 cenários do fluxo Node-RED.
+Os seis cenários adicionais cobrem o horário de coleta, a série de amostras
+recuperadas, a estimativa de horário sem sincronização do relógio, as falhas
+total e parcial do DHT22 e a rejeição de uma idade de amostra inválida.
+Os testes verificam que amostras recuperadas preservam os medidores e o
+alerta atuais, e que o BPM continua disponível quando o DHT22 falha.
+
+As capturas e a integração com o broker descritas acima são da entrega
+avaliada. A verificação desta revisão cobre a compilação, os arquivos e a
+função do painel. Um novo ensaio completo no Wokwi com MQTT ainda está pendente.
+
 ## Limites da validação
 
 A compilação e a demonstração comprovam este protótipo acadêmico, não a
