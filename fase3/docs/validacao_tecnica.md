@@ -83,8 +83,9 @@ usou 77.692 bytes de RAM estática e 770.689 bytes de flash. O fluxo revisado
 também iniciou em uma instância local, com resposta HTTP na rota `/ui`.
 
 As capturas e a integração com o broker descritas acima são da entrega
-avaliada. A verificação desta revisão cobre a compilação, os arquivos e a
-função do painel. Um novo ensaio completo no Wokwi com MQTT ainda está pendente.
+avaliada. A revisão também foi executada com Wokwi, MQTT e Node-RED em
+27/11/2026. Os cenários e as mensagens recebidas estão no
+[registro da validação integrada](validacao_integrada_revisao.md).
 
 ## Limites da validação
 

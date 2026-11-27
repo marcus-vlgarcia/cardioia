@@ -190,6 +190,8 @@ vez, pois ambas publicam no mesmo tópico MQTT.
 
 A compilação e os 18 testes da revisão estão registrados na
 [validação técnica](docs/validacao_tecnica.md#validação-da-revisão-após-o-feedback).
+O [ensaio integrado da revisão](docs/validacao_integrada_revisao.md) registra
+as leituras atuais, a sincronização offline e a falha simulada do DHT22.
 
 ## Situação da entrega avaliada
 
