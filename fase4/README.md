@@ -24,14 +24,16 @@
 
 - [André Godoi Chiovato](https://www.linkedin.com/in/andregodoichiovato/)
 
-## Fase 4 — Coração em Imagens: Diagnóstico com Visão Computacional
+## Fase 4 — Assistente Cardiológico Virtual com Visão Computacional
 
 > Protótipo acadêmico do CardioIA — PulseIA. A demonstração usa radiografias
-> públicas e serve para estudo de Visão Computacional.
+> públicas em uma classificação simulada para estudo de Visão Computacional.
 
 A Fase 4 classifica radiografias de tórax conforme o rótulo de cardiomegalia
 do ChestMNIST. Os exames de origem são reais, e os rótulos vieram de
-relatórios radiológicos processados automaticamente.
+relatórios radiológicos processados automaticamente. No mapa do projeto,
+a etapa aparece como **Coração em Imagens** e sucede o monitoramento da
+[Fase 3](../fase3/).
 
 ## Entregas
 
@@ -190,16 +192,16 @@ Fontes da auditoria e da avaliação
 [NIH Clinical Center](https://nihcc.app.box.com/v/ChestXray-NIHCC) e
 [ajuste de limiar no Scikit-learn](https://scikit-learn.org/stable/modules/classification_threshold.html).
 
-## Checklist do enunciado
+## Critérios do enunciado
 
-- [x] Dataset público de radiografias, com fonte e licença.
-- [x] Conversão para RGB, redimensionamento, normalização e partições
-  de treino, validação e teste.
-- [x] Notebook de pré-processamento para Colab e relatório de uma página.
-- [x] CNN treinada do zero e Transfer Learning com ajuste parcial da ResNet18.
-- [x] Notebook com treinamento, resultados, acurácia, matriz de confusão,
-  precisão, recall e F1 por classe.
-- [x] Capturas das métricas e notebook interativo para apresentar a classificação.
+| Critério | Pontos | Evidência |
+| --- | ---: | --- |
+| Pipeline de pré-processamento | 3 | [Notebook 01](notebooks/01_preprocessamento.ipynb) com fonte pública, conversão de escala de cinza para RGB, redimensionamento, normalização e partições de treino, validação e teste. |
+| CNN treinada do zero | 2 | [Notebook 02](notebooks/02_treinamento_avaliacao.ipynb) com treinamento, acurácia, precisão, recall, F1 e [matrizes de confusão](resultados/matrizes_confusao.png). |
+| Transfer Learning | 2 | O mesmo notebook documenta o ajuste parcial da ResNet18 pré-treinada e a comparação nas mesmas imagens de teste. |
+| Protótipo de apresentação | 2 | [Notebook 03](notebooks/03_prototipo.ipynb) com seleção de radiografia e modelo, previsão simulada e rótulo de referência. |
+| Documentação | 1 | [Relatório de pré-processamento](output/pdf/relatorio_preprocessamento.pdf) de uma página com as escolhas do pipeline, este README e os prints na tabela de entregas. |
+| Trabalho em equipe | 1 extra | O PulseIA tem três integrantes, dentro da faixa recomendada de dois a cinco. |
 
 ## Licença
 

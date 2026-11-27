@@ -6,7 +6,7 @@
 
 # CardioIA — PulseIA
 
-## Fase 4 — Coração em Imagens
+## Fase 4 — Assistente Cardiológico Virtual com Visão Computacional
 
 A Fase 4 explora a classificação de radiografias de tórax usando o rótulo
 de cardiomegalia da base pública ChestMNIST. A comparação inclui uma CNN
