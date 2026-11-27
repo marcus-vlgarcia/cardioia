@@ -8,8 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from comparar_cnn import ler_pacientes
-from dados import RESULTADOS, SEMENTE, baixar, carregar_particoes
+from dados import RESULTADOS, SEMENTE, baixar, carregar_particoes, ler_pacientes
 
 
 def metricas(matrizes):

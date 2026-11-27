@@ -7,40 +7,13 @@ import numpy as np
 import torch
 from sklearn.metrics import average_precision_score
 
-from dados import DADOS, RESULTADOS, SEMENTE, baixar, baixar_verificado, carregar_particoes, hash_imagem
+from dados import (COLUNA_CARDIOMEGALIA, RESULTADOS, SEMENTE, baixar,
+                   carregar_particoes, hash_imagem, ler_pacientes)
 from modelos import carregar_prototipo, cnn_simples
 from treinar import ajustar, avaliar_escores, criar_loaders, metricas_teste
 
-URL_INDICE = (
-    "https://drive.usercontent.google.com/download?"
-    "id=1eY4En_i6XYWzwzXxI2JKDsFspW-ho__I&export=download&confirm=t"
-)
-SHA_INDICE = "3cfe66207037f1f99b1bf457f1f009b0cfc2346ea7a710505a23e02c8ff492e9"
 EPOCAS_CANDIDATA = 18
 NEGATIVOS_POR_POSITIVO = 8
-
-
-def ler_pacientes(datasets):
-    caminho = baixar_verificado(URL_INDICE, DADOS / "chestmnist_split_info.csv", "sha256", SHA_INDICE)
-    pacientes = {split: {} for split in datasets}
-    with caminho.open(newline="") as arquivo:
-        for linha in csv.DictReader(arquivo):
-            particao = pacientes[linha["split"]]
-            indice = int(linha["index"])
-            paciente, separador, exame = linha["image_id"].partition("_")
-            if indice in particao or not (paciente.isdigit() and separador and exame.isdigit()):
-                raise ValueError("Identificador ou índice de origem inválido.")
-            particao[indice] = paciente
-    for split, ds in datasets.items():
-        if pacientes[split].keys() != set(range(ds.total_oficial)):
-            raise ValueError(f"Índice oficial incompleto em {split}.")
-    return pacientes
-
-
-def selecionar(ds, posicoes):
-    ds.imagens = ds.imagens[posicoes]
-    ds.rotulos = ds.rotulos[posicoes]
-    ds.indices = ds.indices[posicoes]
 
 
 def preparar_comparacao(arquivo):
@@ -48,12 +21,6 @@ def preparar_comparacao(arquivo):
     pacientes = ler_pacientes(datasets)
     treino, validacao, teste = (datasets[nome] for nome in ("train", "val", "test"))
     grupos = {s: {pacientes[s][i] for i in ds.indices} for s, ds in datasets.items()}
-    sobreposicao = grupos["test"] & (grupos["train"] | grupos["val"])
-    antes = len(teste)
-    selecionar(teste, [i for i, indice in enumerate(teste.indices)
-                       if pacientes["test"][indice] not in sobreposicao])
-    grupos["test"] -= sobreposicao
-
     # Mantém os exemplos originais e acrescenta negativos sem repetir paciente
     # de validação/teste ou imagem das partições usadas para avaliar.
     vistos = treino.hashes_teste_anterior | teste.hashes_teste_anterior
@@ -62,7 +29,7 @@ def preparar_comparacao(arquivo):
     bloqueados = grupos["val"] | grupos["test"]
     with np.load(arquivo, allow_pickle=False) as fonte:
         imagens = fonte["train_images"]
-        rotulos = fonte["train_labels"][:, 1]
+        rotulos = fonte["train_labels"][:, COLUNA_CARDIOMEGALIA]
     rng = np.random.default_rng(SEMENTE)
     faltam = NEGATIVOS_POR_POSITIVO * int(treino.rotulos.sum()) - int((treino.rotulos == 0).sum())
     novos = []
@@ -85,8 +52,8 @@ def preparar_comparacao(arquivo):
     if grupos["train"] & grupos["val"] or grupos["train"] & grupos["test"] or grupos["val"] & grupos["test"]:
         raise ValueError("Há pacientes compartilhados na comparação.")
     auditoria = {
-        "pacientes_compartilhados_antes": len(sobreposicao),
-        "exames_excluidos_do_teste": antes - len(teste),
+        "pacientes_compartilhados_antes": teste.pacientes_excluidos,
+        "exames_excluidos_do_teste": teste.exames_excluidos_por_paciente,
         "negativos_adicionados": len(novos),
         "particoes": {s: {"exames": len(ds), "positivos": int(ds.rotulos.sum()),
                           "pacientes": len(grupos[s])} for s, ds in datasets.items()},

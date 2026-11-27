@@ -1,5 +1,6 @@
 """Prepara as partições oficiais do ChestMNIST para a tarefa de cardiomegalia."""
 
+import csv
 import hashlib
 import subprocess
 import tempfile
@@ -18,6 +19,11 @@ SEMENTE = 42
 COLUNA_CARDIOMEGALIA = 1
 TAMANHO_ORIGEM = 64
 TAMANHO = 56
+URL_INDICE = (
+    "https://drive.usercontent.google.com/download?"
+    "id=1eY4En_i6XYWzwzXxI2JKDsFspW-ho__I&export=download&confirm=t"
+)
+SHA_INDICE = "3cfe66207037f1f99b1bf457f1f009b0cfc2346ea7a710505a23e02c8ff492e9"
 PARTICOES = ("train", "val", "test")
 CLASSES = ("Sem rótulo de cardiomegalia", "Com rótulo de cardiomegalia")
 
@@ -100,6 +106,29 @@ def hash_imagem(imagem):
     return hashlib.sha256(imagem.tobytes()).digest()
 
 
+def ler_pacientes(datasets):
+    caminho = baixar_verificado(URL_INDICE, DADOS / "chestmnist_split_info.csv", "sha256", SHA_INDICE)
+    pacientes = {split: {} for split in datasets}
+    with caminho.open(newline="") as arquivo:
+        for linha in csv.DictReader(arquivo):
+            particao = pacientes[linha["split"]]
+            indice = int(linha["index"])
+            paciente, separador, exame = linha["image_id"].partition("_")
+            if indice in particao or not (paciente.isdigit() and separador and exame.isdigit()):
+                raise ValueError("Identificador ou índice de origem inválido.")
+            particao[indice] = paciente
+    for split, ds in datasets.items():
+        if pacientes[split].keys() != set(range(ds.total_oficial)):
+            raise ValueError(f"Índice oficial incompleto em {split}.")
+    return pacientes
+
+
+def selecionar(ds, posicoes):
+    ds.imagens = ds.imagens[posicoes]
+    ds.rotulos = ds.rotulos[posicoes]
+    ds.indices = ds.indices[posicoes]
+
+
 def carregar_particoes(arquivo):
     datasets = {split: Radiografias(arquivo, split) for split in PARTICOES}
     vistos = set()
@@ -111,7 +140,17 @@ def carregar_particoes(arquivo):
             if chave not in vistos:
                 manter[i] = True
                 vistos.add(chave)
-        ds.imagens = ds.imagens[manter]
-        ds.rotulos = ds.rotulos[manter]
-        ds.indices = ds.indices[manter]
+        selecionar(ds, manter)
+
+    pacientes = ler_pacientes(datasets)
+    grupos = {split: {pacientes[split][i] for i in ds.indices}
+              for split, ds in datasets.items()}
+    if grupos["train"] & grupos["val"]:
+        raise ValueError("Há pacientes compartilhados entre treino e validação.")
+    teste = datasets["test"]
+    compartilhados = grupos["test"] & (grupos["train"] | grupos["val"])
+    manter = [pacientes["test"][i] not in compartilhados for i in teste.indices]
+    teste.exames_excluidos_por_paciente = len(manter) - sum(manter)
+    teste.pacientes_excluidos = len(compartilhados)
+    selecionar(teste, np.asarray(manter, dtype=bool))
     return datasets

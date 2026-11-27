@@ -77,17 +77,23 @@ Para executar o treinamento localmente, a partir da raiz do repositório:
 ```bash
 python -m pip install -r fase4/requirements.txt
 python fase4/src/treinar.py
-python fase4/src/verificar.py
+python fase4/src/comparar_cnn.py
+python fase4/src/evidencia_cnn.py
+python fase4/src/verificar.py --dados
 ```
 
 O pipeline usa `curl` para baixar cerca de 402 MB de imagens do Zenodo e
-verifica o arquivo com o checksum oficial. Os pesos ImageNet da ResNet18 são
+verifica o arquivo com o checksum oficial. O índice público de origem também
+é baixado e conferido por SHA-256. Os pesos ImageNet da ResNet18 são
 baixados e verificados na primeira execução.
 O protótipo inclui seis imagens do teste, sorteadas com semente fixa, três por
 rótulo. Ele carrega apenas esses exemplos e os pesos necessários para inferência.
 O avaliador pode escolher o exame e alternar entre a CNN de referência, a
 ResNet18 e a CNN com mais negativos. Cada modelo usa o próprio limiar,
 definido na validação. Os escores servem para a demonstração.
+O comando `verificar.py --dados` reconstrói as partições, confere a separação
+por paciente e os hashes das imagens, valida os exemplos do protótipo e
+recalcula as métricas publicadas a partir dos escores por exame.
 
 ## Dados e avaliação
 
@@ -101,14 +107,16 @@ preservando a orientação do exame.
 | --- | ---: | ---: |
 | Treino | 9.750 | 1.950 |
 | Validação | 7.997 | 179 |
-| Teste reservado da revisão | 14.432 | 392 |
+| Teste reservado da revisão | 14.396 | 391 |
 
 A partição de treino usa quatro negativos por positivo. A validação parte de
 8.000 exames sorteados na partição oficial. O teste da revisão usa o restante
 da partição oficial, após excluir os 8.000 índices sorteados na primeira
 avaliação e cópias exatas dessas imagens. A deduplicação por SHA-256 também
-remove cópias dentro e entre partições. O NPZ contém imagens e rótulos. A análise complementar usa o índice oficial do
-MedMNIST para conferir a separação por paciente.
+remove cópias dentro e entre partições. O índice oficial do MedMNIST mapeia cada
+exame ao arquivo de origem no NIH. Com ele, identificamos um paciente em comum
+entre a validação e o teste anterior. Excluímos seus 36 exames do teste e
+verificamos que os três conjuntos finais têm pacientes distintos.
 
 A CNN simples começa com pesos aleatórios. A ResNet18 parte de pesos ImageNet
 e ajusta o último bloco e a saída, mantendo os primeiros blocos fixos.
@@ -121,18 +129,18 @@ teste da revisão para permitir uma comparação direta.
 | Modelo no mesmo teste | Acurácia | Acurácia balanceada | Precisão positiva | Recall positivo | F1 positivo | AP |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Classe majoritária | 97,28% | 50,00% | 0% | 0% | 0% | 0,027 |
-| CNN inicial | 95,35% | 63,39% | 22,70% | 29,59% | 25,69% | 0,180 |
-| **CNN revisada** | 94,91% | **66,26%** | 22,60% | **35,97%** | **27,76%** | **0,212** |
-| ResNet18 inicial | 92,75% | 56,47% | 8,92% | 18,11% | 11,95% | 0,061 |
-| **ResNet18 ajustada** | 92,36% | **63,34%** | **13,25%** | **32,65%** | **18,85%** | **0,116** |
+| CNN inicial | 95,35% | 63,42% | 22,70% | 29,67% | 25,72% | 0,180 |
+| **CNN revisada** | 94,91% | **66,31%** | 22,60% | **36,06%** | **27,78%** | **0,212** |
+| ResNet18 inicial | 92,74% | 56,49% | 8,92% | 18,16% | 11,96% | 0,061 |
+| **ResNet18 ajustada** | 92,35% | **63,38%** | **13,25%** | **32,74%** | **18,87%** | **0,116** |
 
-A CNN revisada encontrou 141 dos 392 exames com rótulo, ante 116 na versão
+A CNN revisada encontrou 141 dos 391 exames com rótulo, ante 116 na versão
 inicial. O ganho de 25 acertos positivos veio acompanhado de 88 falsos
 positivos adicionais. A ResNet18 ajustada encontrou 128, ante 71, e teve
 113 falsos positivos adicionais. A acurácia global caiu nos dois modelos
 porque os negativos predominam no teste. A acurácia balanceada dá o mesmo
 peso ao recall de cada classe. O desempenho ainda é limitado, como mostram
-os 251 falsos negativos da CNN revisada.
+os 250 falsos negativos da CNN revisada.
 
 Cada linha de [predições de teste](resultados/predicoes_teste.csv) informa
 o índice oficial do exame, seu rótulo e os escores dos quatro modelos.
@@ -144,17 +152,16 @@ para aquele exame. A resolução reduzida, os rótulos extraídos automaticament
 e o uso de uma única base limitam a interpretação. A comparação é interna e
 os resultados servem para o exercício acadêmico.
 
-Fontes: [MedMNIST](https://medmnist.com/), [metadados oficiais e licença CC BY 4.0](https://github.com/MedMNIST/MedMNIST/blob/main/medmnist/info.py),
+Fontes da base e dos modelos
+[MedMNIST](https://medmnist.com/), [metadados oficiais e licença CC BY 4.0](https://github.com/MedMNIST/MedMNIST/blob/main/medmnist/info.py),
 [distribuição Zenodo](https://zenodo.org/records/10519652) e
 [pesos ResNet18 do Torchvision](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html).
 
 ## Análise complementar da CNN
 
-O índice oficial do MedMNIST liga cada imagem à radiografia de origem no NIH.
-Usamos o identificador no nome do exame para agrupar as radiografias por
-paciente. Na avaliação anterior, um paciente tinha imagens tanto na validação
-quanto no teste. Excluímos os 36 exames dele do teste comparativo, que ficou com
-14.396 radiografias de 4.776 pacientes, incluindo 391 exames com o rótulo.
+O experimento complementar usa o mesmo teste da avaliação principal, com
+14.396 radiografias de 4.776 pacientes. As métricas principais foram recalculadas
+sobre esse recorte com os escores e limiares já registrados.
 
 Mantivemos a arquitetura da CNN e treinamos uma candidata com 7.800 negativos
 adicionais, passando de quatro para oito negativos por positivo. Os novos
@@ -162,7 +169,9 @@ exemplos vieram da partição de treino, sem repetir imagens ou pacientes da
 validação ou do teste. A época do novo treino foi selecionada pela AP na
 validação e o limiar pelo F1 positivo. As duas CNNs foram comparadas no mesmo
 recorte de teste, já conhecido da avaliação anterior. É uma comparação interna
-retrospectiva.
+retrospectiva. A candidata também teve um cronograma de treino diferente
+(18 épocas previstas contra 16), então a diferença mede o efeito da receita
+completa de treino.
 
 A AP na validação passou de 0,176 para 0,184. Esse foi o critério para
 selecionar a candidata antes de calcular as métricas do teste comparativo.
