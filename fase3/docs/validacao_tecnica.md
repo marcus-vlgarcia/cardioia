@@ -73,6 +73,15 @@ total e parcial do DHT22 e a rejeição de uma idade de amostra inválida.
 Os testes verificam que amostras recuperadas preservam os medidores e o
 alerta atuais, e que o BPM continua disponível quando o DHT22 falha.
 
+Uma auditoria posterior acrescentou dois cenários ao fluxo, somando 18.
+O painel mantém os medidores e o alerta atuais quando o broker atrasa
+uma mensagem ou quando uma leitura com horário UTC chega fora de ordem.
+A leitura fora de ordem também preserva o contador usado para detectar
+lacunas. O firmware foi recompilado após colocar a marcação de cada pulso
+sob a mesma trava usada para fechar a janela de BPM. A compilação auditada
+usou 77.692 bytes de RAM estática e 770.689 bytes de flash. O fluxo revisado
+também iniciou em uma instância local, com resposta HTTP na rota `/ui`.
+
 As capturas e a integração com o broker descritas acima são da entrega
 avaliada. A verificação desta revisão cobre a compilação, os arquivos e a
 função do painel. Um novo ensaio completo no Wokwi com MQTT ainda está pendente.

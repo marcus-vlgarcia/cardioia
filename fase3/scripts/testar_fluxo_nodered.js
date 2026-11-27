@@ -143,16 +143,36 @@ assert.ok(semRelogio[0].timestamp <= Date.now() - 30000);
 assert.deepEqual(semRelogio.slice(1, 4), [null, null, null]);
 
 const falhaDht = executar({ ...leituraRevisada, sequencia: 4,
+  coletada_em_ms: leituraRevisada.coletada_em_ms + 1,
   temperatura_c: null, umidade_pct: null, bpm: 126 });
 assert.equal(falhaDht[0].payload, 126);
 assert.deepEqual(falhaDht.slice(1, 3), [null, null]);
 assert.match(falhaDht[3].payload, /ALERTA SIMULADO: 126 BPM.*temperatura indisponível.*umidade indisponível/);
 
-const falhaParcial = executar({ ...leituraRevisada, sequencia: 5, umidade_pct: null });
+const falhaParcial = executar({ ...leituraRevisada, sequencia: 5,
+  coletada_em_ms: leituraRevisada.coletada_em_ms + 2, umidade_pct: null });
 assert.equal(falhaParcial[1].payload, 36.7);
 assert.equal(falhaParcial[2], null);
 assert.match(falhaParcial[3].payload, /umidade indisponível/);
 
 assert.equal(executar({ ...leituraRevisada, idade_ms: -1 }), null);
 
-console.log("Teste do fluxo Node-RED: 16 cenários aprovados.");
+const atrasadaNoBroker = executar({ ...leituraRevisada, sequencia: 6,
+  coletada_em_ms: coletaAnterior, idade_ms: 50, recuperada: false });
+assert.equal(atrasadaNoBroker[0].timestamp, coletaAnterior);
+assert.equal(atrasadaNoBroker[0].topic, "Recuperada");
+assert.deepEqual(atrasadaNoBroker.slice(1, 4), [null, null, null]);
+
+const agora = Date.now();
+const novaLeitura = { ...leituraRevisada, paciente_id: "TESTE_ORDEM",
+  sequencia: 3, coletada_em_ms: agora - 100 };
+assert.equal(executar(novaLeitura)[0].topic, "Atual");
+const foraDeOrdem = executar({ ...novaLeitura, sequencia: 2,
+  coletada_em_ms: agora - 1000, temperatura_c: 39 });
+assert.equal(foraDeOrdem[0].topic, "Recuperada");
+assert.deepEqual(foraDeOrdem.slice(1, 4), [null, null, null]);
+const seguinte = executar({ ...novaLeitura, sequencia: 4, coletada_em_ms: agora });
+assert.equal(seguinte[0].topic, "Atual");
+assert.doesNotMatch(seguinte[4].payload, /lacuna detectada/);
+
+console.log("Teste do fluxo Node-RED: 18 cenários aprovados.");

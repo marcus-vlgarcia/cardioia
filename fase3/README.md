@@ -177,7 +177,10 @@ publicação, envia a idade da amostra em `idade_ms` e, quando o relógio foi
 sincronizado via SNTP, reconstrói o instante UTC em `coletada_em_ms`. Sem
 sincronização, o Node-RED estima a coleta subtraindo a idade do horário de
 recebimento e identifica a estimativa na legenda. A telemetria da entrega
-original continua compatível e usa o horário de recebimento.
+original continua compatível e usa o horário de recebimento. Com UTC disponível,
+o painel também trata como recuperada uma leitura recebida cinco segundos ou
+mais após a coleta ou cujo horário seja igual ou anterior ao da última leitura
+atual daquele paciente e origem. Esse cálculo depende do relógio do Node-RED.
 
 O link público do Wokwi, os relatórios e as capturas documentam a entrega
 avaliada. Para rodar a revisão, abra a pasta `fase3/esp32-cardioia` no VS Code,
@@ -185,7 +188,7 @@ compile com PlatformIO e inicie a simulação pela extensão Wokwi usando
 `wokwi.toml`. Importe o fluxo desta branch no Node-RED. Use uma simulação por
 vez, pois ambas publicam no mesmo tópico MQTT.
 
-A compilação e os 16 testes da revisão estão registrados na
+A compilação e os 18 testes da revisão estão registrados na
 [validação técnica](docs/validacao_tecnica.md#validação-da-revisão-após-o-feedback).
 
 ## Situação da entrega avaliada
